@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Dumps orexis's Neo4j database and copies it to philia's cold-standby dump
-# directory, so neo4j-philia can be restored on demand if orexis's Neo4j
-# container is ever lost. Run via orexis's own crontab (e.g. nightly) -
+# Dumps orexis's Neo4j database and copies it to philia as an off-host
+# backup, so it can be restored somewhere if orexis's Neo4j container is
+# ever lost. (Philia's own Neo4j is managed by the PhiLia repo.) Run via orexis's own crontab (e.g. nightly) -
 # intentionally not a microservice, this is a one-shot maintenance task.
 #
 # Usage: dump.sh <philia-lan-host>

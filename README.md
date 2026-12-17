@@ -11,23 +11,20 @@ This repo contains the Eureka service registry and the Docker Compose orchestrat
 
 Databases run as containers on **orexis** (the always-on host), not on a separate database server:
 
-| Database | Orexis (primary) | Philia (secondary) |
-|----------|-------------------|---------------------|
-| MongoDB | `mongo-orexis`, priority 2, plus `mongo-arbiter` (vote-only) | `mongo-philia`, priority 1 — joins dynamically via `rs.add()` when reachable |
-| Neo4j | `neo4j-orexis` | `neo4j-philia` — **cold-standby only**, restored from scheduled dumps (`neo4j/dump.sh`); Neo4j Community has no clustering, so this is not automatic failover |
-| Redis/Valkey | `redis-orexis` | `redis-philia` — read-only replica (`replicaof`), no Sentinel/failover (it's a cache, not a system of record) |
+| Database | Orexis |
+|----------|--------|
+| MongoDB | `mongo-orexis`, priority 2, plus `mongo-arbiter` (vote-only) |
+| Neo4j | `neo4j-orexis` |
+| Redis/Valkey | `redis-orexis` |
 
-Bring up the DB containers alongside the app stack on orexis. The replica set is initiated with **only orexis + the arbiter** - it does not wait for or require philia to be reachable, so this works the same whether philia is on or off:
+PhiLia's databases (Valkey, MongoDB, Neo4j) are no longer run from this repo. Since 2026-12-17 they run as Docker containers managed by the PhiLia repo's `services/databases/compose.yaml` (compose project `philia-db`, containers `philia-valkey`, `philia-mongo`, `philia-neo4j`). They are standalone: philia's Mongo is not a replica-set member and its Valkey is not a replica of orexis. See `docs/databases-in-docker-for-remuria.md` in the PhiLia repo.
+
+Bring up the DB containers alongside the app stack on orexis. The replica set is initiated with **only orexis + the arbiter**:
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.db.yml up -d
 ```
 
-Optionally, when philia is powered on, bring up its secondary/standby containers (see "First-time setup on Philia" below for the full sequence). `mongo-rs-join` connects to orexis's primary and adds philia to the replica set (idempotent - safe to run every time philia comes back online):
-```bash
-docker compose -f docker-compose.db.philia.yml --env-file .env.philia up -d
-```
-
-MongoDB keeps a write majority (orexis + arbiter = 2 of 3 votes) even when philia is off — this is why orexis stays primary regardless of philia's availability. If orexis's Neo4j container is ever lost, restore the latest dump on philia and repoint `SPRING_DATA_NEO4J_URI` at it manually; this is a recovery procedure, not a seamless failover.
+MongoDB keeps a write majority with orexis + the arbiter. If orexis's Neo4j container is ever lost, restore the latest dump (`neo4j/dump.sh`) somewhere and repoint `SPRING_DATA_NEO4J_URI` at it manually; this is a recovery procedure, not a seamless failover.
 
 ## First-time setup
 
@@ -108,29 +105,9 @@ cp .env.philia.example .env.philia
 nano .env.philia    # fill in OREXIS_LAN_HOST, PHILIA_LAN_HOST, and the shared secrets (must match orexis's .env)
 ```
 
-### DB standby (Mongo secondary, Redis replica, Neo4j cold-standby)
+### Databases on Philia
 
-Bring these up every time philia is on - they keep the replica set redundant. `mongo-rs-join` is idempotent (safe to run every time):
-
-```bash
-docker compose -f docker-compose.db.philia.yml --env-file .env.philia pull
-docker compose -f docker-compose.db.philia.yml --env-file .env.philia up -d
-docker compose -f docker-compose.db.philia.yml --env-file .env.philia logs mongo-rs-join
-```
-
-You should see `philia added to replica set.` (or `philia is already a member, skipping.` on subsequent runs). Confirm from orexis:
-
-```bash
-docker compose exec mongo-orexis mongosh --eval "rs.status()"
-```
-
-`mongo-philia` should show up as `SECONDARY`.
-
-Stop the DB standby containers:
-
-```bash
-docker compose -f docker-compose.db.philia.yml --env-file .env.philia down
-```
+PhiLia's databases (Valkey, MongoDB, Neo4j) are no longer run from this repo. Since 2026-12-17 they run as Docker containers managed by the PhiLia repo's `services/databases/compose.yaml` (compose project `philia-db`, containers `philia-valkey`, `philia-mongo`, `philia-neo4j`). They are standalone: philia's Mongo is not a replica-set member and its Valkey is not a replica of orexis. See `docs/databases-in-docker-for-remuria.md` in the PhiLia repo. Do not run any database containers from this repo on philia: they would fight `philia-db` for ports 6379, 27017, 7474 and 7687.
 
 ### Extra load-bearing app instances (celestia, aquila, translator)
 
