@@ -73,6 +73,9 @@ services:
       - SPRING_DATA_REDIS_HOST=redis-orexis
     volumes:
       - ./logs/translator:/app/logs
+      # Downloaded game files (~920 MB). Kept between restarts so Translator only
+      # downloads files that changed, instead of everything on every start.
+      - ./data/translator:/app/data
 
   immercalc:
     image: ghcr.io/amphorous/immercalc:latest

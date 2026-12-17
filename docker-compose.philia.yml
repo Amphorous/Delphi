@@ -39,3 +39,6 @@ services:
       - EUREKA_INSTANCE_LEASE_EXPIRATION_DURATION_IN_SECONDS=15
       - SPRING_DATA_REDIS_HOST=${OREXIS_LAN_HOST}
       - SCHEDULER_HSR_CHECKFORUPDATE=false
+    volumes:
+      # Downloaded game files (~920 MB), kept between restarts.
+      - ./data/translator:/app/data

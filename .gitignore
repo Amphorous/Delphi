@@ -38,3 +38,6 @@ out/
 
 ### Docker ###
 .env
+
+# Translator game files mounted by docker-compose (~920 MB)
+/data/
