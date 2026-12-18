@@ -41,3 +41,6 @@ out/
 
 # Translator game files mounted by docker-compose (~920 MB)
 /data/
+
+### Machine-specific ###
+/logs/

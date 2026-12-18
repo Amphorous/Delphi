@@ -26,6 +26,18 @@ docker compose -f docker-compose.yml -f docker-compose.db.yml up -d
 
 MongoDB keeps a write majority with orexis + the arbiter. If orexis's Neo4j container is ever lost, restore the latest dump (`neo4j/dump.sh`) somewhere and repoint `SPRING_DATA_NEO4J_URI` at it manually; this is a recovery procedure, not a seamless failover.
 
+## Running on your own machine (development)
+
+Every backend looks for its databases on `localhost` unless told otherwise. To change that:
+
+1. Clone all the repos next to each other in one folder.
+2. Copy `remuria.env.example` from this repo into that folder, and name the copy `remuria.env`.
+3. Set `DB_HOST` to the machine running Redis, MongoDB and Neo4j. Everything else is optional.
+
+For one repo only, copy its `.env.example` to `.env`. That file wins over `remuria.env`. Real environment variables win over both, so the Docker setup below is not affected.
+
+The website has its own `.env.example` in `RemuriaForHSR/remuria-for-hsr`.
+
 ## First-time setup
 
 ### 1. Clone
